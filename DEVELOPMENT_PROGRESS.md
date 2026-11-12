@@ -25,6 +25,11 @@
 - `src/adaptive_admm_optimizer.py`, `tests/test_adaptive_admm.py`, `results/tables/adaptive_admm_results.csv`, `results/tables/adaptive_admm_history.csv`, `results/graphs/adaptive_event_triggered_comparison.png`.
 - Converged in 77 iterations with only **368 messages exchanged** vs. **924 messages** in Standard ADMM (**`60.17%` communication reduction**), achieving an identical trading cost of **`₹67,596.55`**.
 
-## Module 7: 5-Bus 11 kV Grid Feasibility Validator & Streamlit Dashboard — Completed (31/31 Total Tests Passed)
+## Module 7: 5-Bus 11 kV Grid Feasibility Validator & Streamlit Dashboard — Completed (1/1 Test Passed)
 - `src/grid_validator.py`, `app.py`, `results/tables/grid_feasibility_results.csv`, `results/graphs/grid_feasibility_profile.png`.
 - Verified all 24 hourly intervals satisfy bus voltage bounds (`[0.99122, 1.00507] p.u.` inside `[0.95, 1.05] p.u.`) and feeder thermal limits (`82.96%` peak loading).
+
+## Modules 8 & 9: Per-Factory P2P Financial Settlement, Fairness & Research Experiments — Completed (2/2 Tests Passed; 33/33 Total Tests Passed)
+- `src/experiments_and_settlement.py`, `tests/test_experiments_and_settlement.py`.
+- Outputs: `results/tables/participant_settlement.csv`, `results/tables/multi_seed_experiments.csv`, `results/tables/rho_sensitivity_experiments.csv`, `results/graphs/participant_settlement_chart.png`, `results/graphs/research_experiments_summary.png`.
+- Verified 100% Individual Rationality across all 4 factories (`+₹2,818.88`, `+₹5,949.59`, `+₹1,965.23`, `+₹4,933.84`; total `+₹15,667.54` savings; Jain's Fairness Index `0.8920` on net savings) and multi-seed robustness (`18.86%` mean cost reduction, `62.48%` mean communication reduction across 5 random seeds).

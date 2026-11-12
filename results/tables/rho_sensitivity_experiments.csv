@@ -1,0 +1,6 @@
+rho,std_admm_iterations,adaptive_admm_iterations,std_admm_messages,adaptive_admm_messages,communication_savings_pct,adaptive_cost_inr,cost_gap_vs_centralized_pct
+0.02,44,44,528,176,66.67,67576.8052,0.0272
+0.05,54,54,648,252,61.11,67570.9512,0.0359
+0.1,77,77,924,368,60.17,67596.5542,0.002
+0.2,150,150,1800,706,60.78,67596.6899,0.0022
+0.5,150,150,1800,644,64.22,67609.6535,0.0214

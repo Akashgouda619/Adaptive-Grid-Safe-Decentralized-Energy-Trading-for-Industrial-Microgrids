@@ -1,0 +1,5 @@
+participant_id,factory_type,p2p_energy_bought_kwh,p2p_energy_sold_kwh,grid_energy_imported_kwh,grid_energy_exported_kwh,standalone_baseline_bill_inr,cooperative_microgrid_bill_inr,net_savings_inr,relative_benefit_pct,individually_rational
+Factory_A,Solar_Rich_Assembly,40.53,1116.72,876.12,407.26,1203.0,-1615.89,2818.88,234.32,True
+Factory_B,Heavy_Foundry_24_7,2376.04,0.0,4863.09,0.0,57714.38,51764.79,5949.59,10.31,True
+Factory_C,Chemical_Processing_TwoShift,750.9,0.85,2728.24,0.62,28250.26,26285.03,1965.23,6.96,True
+Factory_D,Eco_Warehouse_SolarHub,37.89,1991.44,706.81,659.35,-3903.55,-8837.38,4933.84,126.39,True
