@@ -34,12 +34,12 @@ def test_solver_status_and_objective_value(sample_df, tmp_path):
 
     assert res["status"] == "optimal"
     assert res["objective_value"] is not None and np.isfinite(res["objective_value"])
-    assert res["economic_cost_usd"] is not None and np.isfinite(res["economic_cost_usd"])
+    assert res["economic_cost_inr"] is not None and np.isfinite(res["economic_cost_inr"])
     assert csv_out.exists()
 
     # Optimized microgrid with P2P + battery arbitrage must achieve strictly lower cost than uncoordinated baseline
-    assert res["economic_cost_usd"] < res["baseline_cost_usd"]
-    assert res["cost_savings_usd"] > 0.0
+    assert res["economic_cost_inr"] < res["baseline_cost_inr"]
+    assert res["cost_savings_inr"] > 0.0
 
 
 def test_energy_balance(sample_df):

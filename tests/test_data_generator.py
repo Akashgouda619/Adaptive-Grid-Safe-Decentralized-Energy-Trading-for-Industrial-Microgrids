@@ -56,8 +56,8 @@ def test_non_negative_solar_and_demand():
     assert (df["demand_kw"] >= 0.0).all(), "Industrial demand must be non-negative"
     assert (df["surplus_kw"] >= 0.0).all(), "Surplus must be non-negative"
     assert (df["deficit_kw"] >= 0.0).all(), "Deficit must be non-negative"
-    assert (df["electricity_price_usd_kwh"] > 0.0).all(), "Electricity price must be positive"
-    assert (df["electricity_price_usd_kwh"] > df["feed_in_price_usd_kwh"]).all()
+    assert (df["electricity_price_inr_kwh"] > 0.0).all(), "Electricity price must be positive"
+    assert (df["electricity_price_inr_kwh"] > df["feed_in_price_inr_kwh"]).all()
 
 
 def test_surplus_and_deficit_calculations():

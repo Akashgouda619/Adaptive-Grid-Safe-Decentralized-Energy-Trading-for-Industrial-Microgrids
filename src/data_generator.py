@@ -7,7 +7,7 @@ microgrid participants, including:
   and cloud-transmittance fluctuations.
 - Distinct industrial demand profiles (kW) across multiple factory operating types.
 - Net energy surplus and deficit calculations (kW).
-- Time-of-Use (TOU) utility grid tariff and feed-in prices ($/kWh).
+- Indian Industrial Time-of-Use (TOU) utility grid tariff and feed-in prices (INR/kWh, ₹/kWh).
 - Visualization of solar generation, industrial demand, and net surplus/deficit.
 """
 
@@ -72,7 +72,7 @@ def generate_solar_profile(
     Generate synthetic solar PV generation (kW) over a given array of hours (0..23).
 
     Mathematical Formulation:
-        S_i(t) = max(0, C_pv * sin(pi * (t - t_rise) / (t_set - t_rise)) * (1 + eps_t))
+        S_i(t) = max(0, C_pv * sin^1.15(pi * (t - t_rise) / (t_set - t_rise)) * (1 + eps_t))
         for t in (t_rise, t_set), and 0 otherwise.
     """
     if capacity_kw < 0:
@@ -84,7 +84,7 @@ def generate_solar_profile(
     if np.any(daylight_mask):
         phase = np.pi * (hours[daylight_mask] - sunrise) / (sunset - sunrise)
         clear_sky = capacity_kw * (np.sin(phase) ** 1.15)
-        transmittance_factor = 1.0 + rng.normal(0.0, noise_std, size= np.sum(daylight_mask))
+        transmittance_factor = 1.0 + rng.normal(0.0, noise_std, size=np.sum(daylight_mask))
         transmittance_factor = np.clip(transmittance_factor, 0.55, 1.05)
         solar[daylight_mask] = np.clip(clear_sky * transmittance_factor, 0.0, capacity_kw)
 
@@ -114,23 +114,18 @@ def generate_demand_profile(
         h_mod = h % 24.0
         if shift_start <= h_mod <= shift_end:
             if "Foundry" in factory_type:
-                # High sustained thermal load with slight mid-day boost
                 load_factor = 0.85 + 0.15 * np.sin(np.pi * (h_mod - shift_start) / max(1.0, shift_end - shift_start))
             elif "TwoShift" in factory_type:
-                # Bimodal shift profile (morning shift + afternoon shift with shift-change dip at 13:00)
                 dip = 0.20 * np.exp(-0.5 * ((h_mod - 13.0) / 1.2) ** 2)
                 load_factor = 0.90 - dip
             elif "Warehouse" in factory_type:
-                # Morning and late-afternoon logistics/Automated Guided Vehicle charging peaks
                 morning_peak = 0.45 * np.exp(-0.5 * ((h_mod - 9.0) / 1.8) ** 2)
                 evening_peak = 0.45 * np.exp(-0.5 * ((h_mod - 16.0) / 1.8) ** 2)
                 load_factor = 0.40 + morning_peak + evening_peak
             else:
-                # Standard daytime assembly ramp-up and plateau
                 load_factor = 0.75 + 0.25 * np.sin(np.pi * (h_mod - shift_start) / max(1.0, shift_end - shift_start))
             demand[idx] = base_demand_kw + span * load_factor
         else:
-            # Off-shift shoulder transition
             dist_to_shift = min(abs(h_mod - shift_start), abs(h_mod - shift_end))
             if dist_to_shift <= 1.0:
                 demand[idx] = base_demand_kw + 0.25 * span
@@ -145,8 +140,11 @@ def generate_electricity_prices(
     rng: np.random.Generator,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
-    Generate utility Time-of-Use (TOU) buy price, grid feed-in (sell) price,
-    and reference microgrid P2P mid-market price ($/kWh).
+    Generate Indian industrial HT Time-of-Use (TOU) buy price, grid feed-in (export) tariff,
+    and reference microgrid P2P mid-market price in Indian Rupees (INR/kWh, ₹/kWh):
+      - Peak TOU (17:00 - 21:00)    : Grid Buy ~ ₹11.50/kWh | Feed-in ~ ₹4.20/kWh
+      - Normal Daytime (08:00-17:00): Grid Buy ~ ₹8.50/kWh  | Feed-in ~ ₹3.50/kWh
+      - Off-Peak Night (21:00-08:00): Grid Buy ~ ₹6.00/kWh  | Feed-in ~ ₹3.00/kWh
     """
     grid_buy = np.zeros_like(hours, dtype=float)
     grid_sell = np.zeros_like(hours, dtype=float)
@@ -154,22 +152,22 @@ def generate_electricity_prices(
     for idx, h in enumerate(hours):
         h_mod = h % 24.0
         if 17.0 <= h_mod < 21.0:
-            # Peak TOU period
-            grid_buy[idx] = 0.24
-            grid_sell[idx] = 0.09
+            # Peak evening industrial TOU period (INR/kWh)
+            grid_buy[idx] = 11.50
+            grid_sell[idx] = 4.20
         elif 8.0 <= h_mod < 17.0:
-            # Mid-peak daytime period
-            grid_buy[idx] = 0.16
-            grid_sell[idx] = 0.07
+            # Standard daytime industrial period (INR/kWh)
+            grid_buy[idx] = 8.50
+            grid_sell[idx] = 3.50
         else:
-            # Off-peak night period
-            grid_buy[idx] = 0.10
-            grid_sell[idx] = 0.05
+            # Off-peak night period (INR/kWh)
+            grid_buy[idx] = 6.00
+            grid_sell[idx] = 3.00
 
-    jitter = rng.normal(0.0, 0.003, size=len(hours))
-    grid_buy = np.round(np.clip(grid_buy + jitter, 0.08, 0.30), 4)
-    grid_sell = np.round(np.clip(grid_sell + 0.5 * jitter, 0.03, grid_buy - 0.02), 4)
-    p2p_ref_price = np.round(0.5 * (grid_buy + grid_sell), 4)
+    jitter = rng.normal(0.0, 0.15, size=len(hours))
+    grid_buy = np.round(np.clip(grid_buy + jitter, 5.00, 14.00), 2)
+    grid_sell = np.round(np.clip(grid_sell + 0.5 * jitter, 2.50, grid_buy - 1.50), 2)
+    p2p_ref_price = np.round(0.5 * (grid_buy + grid_sell), 2)
 
     return grid_buy, grid_sell, p2p_ref_price
 
@@ -182,7 +180,7 @@ def generate_energy_profiles(
 ) -> pd.DataFrame:
     """
     Generate synthetic energy profiles for all industrial microgrid participants
-    over `num_intervals` hourly steps.
+    over `num_intervals` hourly steps with Indian Rupee (INR/kWh) tariffs.
 
     Columns generated:
         - time_step (int)
@@ -195,9 +193,9 @@ def generate_energy_profiles(
         - net_energy_kw (float): solar_kw - demand_kw (+ surplus, - deficit)
         - surplus_kw (float): max(0, solar_kw - demand_kw)
         - deficit_kw (float): max(0, demand_kw - solar_kw)
-        - electricity_price_usd_kwh (float): utility grid TOU buy price
-        - feed_in_price_usd_kwh (float): utility grid export tariff
-        - p2p_reference_price_usd_kwh (float): mid-market reference price
+        - electricity_price_inr_kwh (float): utility grid TOU buy price (₹/kWh)
+        - feed_in_price_inr_kwh (float): utility grid export tariff (₹/kWh)
+        - p2p_reference_price_inr_kwh (float): mid-market reference price (₹/kWh)
     """
     if num_intervals <= 0:
         raise ValueError("num_intervals must be positive.")
@@ -246,9 +244,9 @@ def generate_energy_profiles(
                     "net_energy_kw": float(net_energy[t_idx]),
                     "surplus_kw": float(surplus[t_idx]),
                     "deficit_kw": float(deficit[t_idx]),
-                    "electricity_price_usd_kwh": float(grid_buy[t_idx]),
-                    "feed_in_price_usd_kwh": float(grid_sell[t_idx]),
-                    "p2p_reference_price_usd_kwh": float(p2p_price[t_idx]),
+                    "electricity_price_inr_kwh": float(grid_buy[t_idx]),
+                    "feed_in_price_inr_kwh": float(grid_sell[t_idx]),
+                    "p2p_reference_price_inr_kwh": float(p2p_price[t_idx]),
                 }
             )
 
@@ -277,7 +275,6 @@ def plot_energy_profiles(
     participants = df["participant_id"].unique()
     colors = ["#1f77b4", "#d62728", "#2ca02c", "#ff7f0e", "#9467bd"]
 
-    # 1. Combined 3-panel figure (Deliverable #5: results/graphs/solar_demand_profile.png)
     fig, axes = plt.subplots(3, 1, figsize=(11, 11), sharex=True)
 
     for idx, pid in enumerate(participants):
@@ -330,10 +327,8 @@ def plot_energy_profiles(
     fig.savefig(combined_path, dpi=180)
     plt.close(fig)
 
-    # 2. Separate individual plots for clarity
     saved_paths = {"combined": str(combined_path)}
 
-    # Plot A: Solar Generation
     fig_s, ax_s = plt.subplots(figsize=(9, 4.5))
     for idx, pid in enumerate(participants):
         sub = df[df["participant_id"] == pid].sort_values("time_step")
@@ -349,7 +344,6 @@ def plot_energy_profiles(
     plt.close(fig_s)
     saved_paths["solar"] = str(solar_path)
 
-    # Plot B: Industrial Demand
     fig_d, ax_d = plt.subplots(figsize=(9, 4.5))
     for idx, pid in enumerate(participants):
         sub = df[df["participant_id"] == pid].sort_values("time_step")
@@ -365,7 +359,6 @@ def plot_energy_profiles(
     plt.close(fig_d)
     saved_paths["demand"] = str(demand_path)
 
-    # Plot C: Net Surplus and Deficit
     fig_n, ax_n = plt.subplots(figsize=(9, 4.5))
     for idx, pid in enumerate(participants):
         sub = df[df["participant_id"] == pid].sort_values("time_step")
@@ -405,7 +398,7 @@ if __name__ == "__main__":
         )
         .round(2)
     )
-    print("=== MODULE 1: SYNTHETIC ENERGY DATA SUMMARY (24 HOURS) ===")
+    print("=== MODULE 1: SYNTHETIC ENERGY DATA SUMMARY (24 HOURS, INR ₹/kWh) ===")
     print(summary.to_string())
     print("\nSaved CSV: data/generated/energy_profiles.csv")
     print("Saved Graphs:", paths)

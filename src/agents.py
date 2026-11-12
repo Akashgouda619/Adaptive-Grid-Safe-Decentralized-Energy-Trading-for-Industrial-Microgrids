@@ -1,6 +1,6 @@
 """
-Module 2: Industrial Energy Agents
-==================================
+Module 2: Industrial Energy Agents (Indian Rupee INR ₹/kWh Tariff Support)
+==========================================================================
 Implements object-oriented models for the three core microgrid participant types:
 1. BuyerAgent: Industrial participant with net electricity deficit seeking P2P or grid supply.
 2. SellerAgent: Industrial participant with net solar PV surplus offering P2P or grid export.
@@ -24,12 +24,12 @@ class BuyerAgent:
         agent_id: Unique identifier for the buyer (e.g., 'Factory_B').
         demand_kw: Net electricity deficit required at the current interval (kW / kWh per 1h step).
         max_purchase_kw: Maximum power/energy the buyer can procure via P2P market (kW).
-        max_price_usd_kwh: Reservation (maximum acceptable) price ($/kWh), typically bounded by utility TOU rate.
+        max_price_inr_kwh: Reservation (maximum acceptable) price (₹/kWh), typically bounded by utility TOU rate.
     """
     agent_id: str
     demand_kw: float
     max_purchase_kw: float
-    max_price_usd_kwh: float
+    max_price_inr_kwh: float
 
     def __post_init__(self) -> None:
         if self.demand_kw < 0:
@@ -41,8 +41,8 @@ class BuyerAgent:
                 f"BuyerAgent '{self.agent_id}': max_purchase_kw ({self.max_purchase_kw}) "
                 f"cannot be less than required demand_kw ({self.demand_kw})."
             )
-        if self.max_price_usd_kwh <= 0:
-            raise ValueError(f"BuyerAgent '{self.agent_id}': max_price_usd_kwh must be positive ({self.max_price_usd_kwh}).")
+        if self.max_price_inr_kwh <= 0:
+            raise ValueError(f"BuyerAgent '{self.agent_id}': max_price_inr_kwh must be positive ({self.max_price_inr_kwh}).")
 
     def max_feasible_p2p_purchase(self, available_supply_kw: float) -> float:
         """
@@ -56,33 +56,33 @@ class BuyerAgent:
     def evaluate_procurement_cost(
         self,
         p2p_purchased_kw: float,
-        p2p_price_usd_kwh: float,
-        grid_price_usd_kwh: float,
+        p2p_price_inr_kwh: float,
+        grid_price_inr_kwh: float,
         dt_hours: float = 1.0,
     ) -> Dict[str, float]:
         """
-        Validate a procurement allocation and calculate P2P + residual utility grid cost.
+        Validate a procurement allocation and calculate P2P + residual utility grid cost in INR (₹).
         """
         if p2p_purchased_kw < -1e-6:
             raise ValueError("Purchased quantity cannot be negative.")
         if p2p_purchased_kw > self.max_purchase_kw + 1e-6:
             raise ValueError(f"Purchased quantity ({p2p_purchased_kw}) exceeds max_purchase_kw ({self.max_purchase_kw}).")
-        if p2p_price_usd_kwh > self.max_price_usd_kwh + 1e-6 and p2p_purchased_kw > 1e-6:
+        if p2p_price_inr_kwh > self.max_price_inr_kwh + 1e-6 and p2p_purchased_kw > 1e-6:
             raise ValueError(
-                f"P2P price ({p2p_price_usd_kwh}) exceeds buyer's max acceptable price ({self.max_price_usd_kwh})."
+                f"P2P price ({p2p_price_inr_kwh}) exceeds buyer's max acceptable price ({self.max_price_inr_kwh})."
             )
 
         p2p_kw = max(0.0, min(p2p_purchased_kw, self.demand_kw))
         grid_deficit_kw = max(0.0, self.demand_kw - p2p_kw)
-        p2p_cost = p2p_kw * p2p_price_usd_kwh * dt_hours
-        grid_cost = grid_deficit_kw * grid_price_usd_kwh * dt_hours
+        p2p_cost = p2p_kw * p2p_price_inr_kwh * dt_hours
+        grid_cost = grid_deficit_kw * grid_price_inr_kwh * dt_hours
 
         return {
             "p2p_purchased_kw": round(p2p_kw, 4),
             "grid_import_kw": round(grid_deficit_kw, 4),
-            "p2p_cost_usd": round(p2p_cost, 4),
-            "grid_cost_usd": round(grid_cost, 4),
-            "total_cost_usd": round(p2p_cost + grid_cost, 4),
+            "p2p_cost_inr": round(p2p_cost, 4),
+            "grid_cost_inr": round(grid_cost, 4),
+            "total_cost_inr": round(p2p_cost + grid_cost, 4),
         }
 
 
@@ -95,20 +95,20 @@ class SellerAgent:
         agent_id: Unique identifier for the seller (e.g., 'Factory_A').
         available_surplus_kw: Net solar surplus available for export at current interval (kW).
         max_selling_capacity_kw: Physical inverter/feeder export limit (kW).
-        min_acceptable_price_usd_kwh: Minimum reservation price ($/kWh), typically >= utility feed-in tariff.
+        min_acceptable_price_inr_kwh: Minimum reservation price (₹/kWh), typically >= utility feed-in tariff.
     """
     agent_id: str
     available_surplus_kw: float
     max_selling_capacity_kw: float
-    min_acceptable_price_usd_kwh: float
+    min_acceptable_price_inr_kwh: float
 
     def __post_init__(self) -> None:
         if self.available_surplus_kw < 0:
             raise ValueError(f"SellerAgent '{self.agent_id}': available_surplus_kw cannot be negative.")
         if self.max_selling_capacity_kw < 0:
             raise ValueError(f"SellerAgent '{self.agent_id}': max_selling_capacity_kw cannot be negative.")
-        if self.min_acceptable_price_usd_kwh < 0:
-            raise ValueError(f"SellerAgent '{self.agent_id}': min_acceptable_price_usd_kwh cannot be negative.")
+        if self.min_acceptable_price_inr_kwh < 0:
+            raise ValueError(f"SellerAgent '{self.agent_id}': min_acceptable_price_inr_kwh cannot be negative.")
 
     @property
     def effective_supply_limit_kw(self) -> float:
@@ -118,20 +118,20 @@ class SellerAgent:
     def allocate_sale(
         self,
         requested_kw: float,
-        offered_price_usd_kwh: float,
+        offered_price_inr_kwh: float,
         allow_partial: bool = False,
     ) -> float:
         """
         Validate and allocate energy sale (kW).
         Raises ValueError if requested_kw exceeds effective supply (when allow_partial=False)
-        or if offered_price_usd_kwh is below min_acceptable_price_usd_kwh.
+        or if offered_price_inr_kwh is below min_acceptable_price_inr_kwh.
         """
         if requested_kw < -1e-6:
             raise ValueError("Requested sale quantity cannot be negative.")
-        if requested_kw > 1e-6 and offered_price_usd_kwh < self.min_acceptable_price_usd_kwh - 1e-6:
+        if requested_kw > 1e-6 and offered_price_inr_kwh < self.min_acceptable_price_inr_kwh - 1e-6:
             raise ValueError(
-                f"Offered price ({offered_price_usd_kwh}) is below seller's minimum acceptable price "
-                f"({self.min_acceptable_price_usd_kwh})."
+                f"Offered price ({offered_price_inr_kwh}) is below seller's minimum acceptable price "
+                f"({self.min_acceptable_price_inr_kwh})."
             )
 
         limit = self.effective_supply_limit_kw
@@ -167,7 +167,7 @@ class BatteryAgent:
     discharging_limit_kw: float = 150.0
     charging_efficiency: float = 0.95
     discharging_efficiency: float = 0.95
-    degradation_cost_usd_kwh: float = 0.01
+    degradation_cost_inr_kwh: float = 0.50
     history: List[Dict[str, float]] = field(default_factory=list)
 
     def __post_init__(self) -> None:
@@ -326,8 +326,8 @@ def create_agents_for_interval(
         pid = str(row["participant_id"])
         surplus = float(row["surplus_kw"])
         deficit = float(row["deficit_kw"])
-        grid_buy = float(row["electricity_price_usd_kwh"])
-        grid_sell = float(row["feed_in_price_usd_kwh"])
+        grid_buy = float(row["electricity_price_inr_kwh"])
+        grid_sell = float(row["feed_in_price_inr_kwh"])
 
         if deficit > 0.0:
             buyers.append(
@@ -335,7 +335,7 @@ def create_agents_for_interval(
                     agent_id=pid,
                     demand_kw=deficit,
                     max_purchase_kw=round(deficit * 1.25 + 10.0, 3),
-                    max_price_usd_kwh=grid_buy,
+                    max_price_inr_kwh=grid_buy,
                 )
             )
         if surplus > 0.0:
@@ -344,7 +344,7 @@ def create_agents_for_interval(
                     agent_id=pid,
                     available_surplus_kw=surplus,
                     max_selling_capacity_kw=round(surplus * 1.10 + 10.0, 3),
-                    min_acceptable_price_usd_kwh=grid_sell,
+                    min_acceptable_price_inr_kwh=grid_sell,
                 )
             )
 
@@ -376,9 +376,9 @@ def simulate_agents_over_horizon(
         buyers, sellers = create_agents_for_interval(df_t)
         total_demand = sum(b.demand_kw for b in buyers)
         total_surplus = sum(s.effective_supply_limit_kw for s in sellers)
-        grid_buy = float(df_t["electricity_price_usd_kwh"].iloc[0])
-        grid_sell = float(df_t["feed_in_price_usd_kwh"].iloc[0])
-        p2p_price = float(df_t["p2p_reference_price_usd_kwh"].iloc[0])
+        grid_buy = float(df_t["electricity_price_inr_kwh"].iloc[0])
+        grid_sell = float(df_t["feed_in_price_inr_kwh"].iloc[0])
+        p2p_price = float(df_t["p2p_reference_price_inr_kwh"].iloc[0])
 
         direct_p2p = min(total_demand, total_surplus)
         excess_solar = max(0.0, total_surplus - direct_p2p)
@@ -388,10 +388,10 @@ def simulate_agents_over_horizon(
         batt_charge = 0.0
         batt_discharge = 0.0
 
-        # Heuristic battery dispatch: charge from excess solar (or cheap off-peak grid), discharge during deficit
+        # Heuristic battery dispatch: charge from excess solar, discharge during daytime/peak deficit (≥ ₹7.50/kWh)
         if excess_solar > 0.0:
             batt_charge = battery.charge(excess_solar, clip=True)
-        elif residual_demand > 0.0 and grid_buy >= 0.15:
+        elif residual_demand > 0.0 and grid_buy >= 7.50:
             batt_discharge = battery.discharge(residual_demand, clip=True)
 
         records.append(
@@ -408,9 +408,9 @@ def simulate_agents_over_horizon(
                 "battery_soc_after_kwh": round(battery.soc_kwh, 3),
                 "grid_import_kw": round(max(0.0, residual_demand - batt_discharge), 3),
                 "grid_export_kw": round(max(0.0, excess_solar - batt_charge), 3),
-                "p2p_price_usd_kwh": round(p2p_price, 4),
-                "grid_buy_price_usd_kwh": round(grid_buy, 4),
-                "grid_sell_price_usd_kwh": round(grid_sell, 4),
+                "p2p_price_inr_kwh": round(p2p_price, 4),
+                "grid_buy_price_inr_kwh": round(grid_buy, 4),
+                "grid_sell_price_inr_kwh": round(grid_sell, 4),
             }
         )
 
@@ -429,24 +429,6 @@ if __name__ == "__main__":
         df_profiles,
         output_csv_path="results/tables/agent_results.csv",
     )
-    print("=== MODULE 2: INDUSTRIAL ENERGY AGENTS SUMMARY ===")
+    print("=== MODULE 2: INDUSTRIAL ENERGY AGENTS SUMMARY (INR ₹/kWh) ===")
     print(agent_df.head(12).to_string(index=False))
-    print("\nTotals across 24h:")
-    print(
-        agent_df[
-            [
-                "total_buyer_demand_kw",
-                "total_seller_surplus_kw",
-                "direct_p2p_matched_kw",
-                "battery_charge_kw",
-                "battery_discharge_kw",
-                "grid_import_kw",
-                "grid_export_kw",
-            ]
-        ]
-        .sum()
-        .round(2)
-        .to_string()
-    )
     print("\nSaved CSV: results/tables/agent_results.csv")
-
