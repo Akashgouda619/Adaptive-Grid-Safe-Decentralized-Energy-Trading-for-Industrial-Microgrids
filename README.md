@@ -13,6 +13,7 @@ This repository implements a complete software simulation, convex optimization b
 - **Module 6 (`src/adaptive_admm_optimizer.py`):** **Adaptive Event-Triggered ADMM** with doubly-adaptive summable triggering thresholds, reducing inter-agent message broadcasts by **60.17%** while matching the centralized optimal cost within **`0.002%` (`₹1.34`)**.
 - **Module 7 (`src/grid_validator.py` & `app.py`):** **5-Bus 11 kV Radial Distribution Grid Feasibility Validator** (verifying nodal voltages within `[0.95, 1.05] p.u.` and feeder thermal loading `< 100%`) and **Interactive Streamlit Dashboard**.
 - **Modules 8 & 9 (`src/experiments_and_settlement.py` & `tests/test_experiments_and_settlement.py`):** **Per-Factory P2P Financial Settlement, Individual Rationality, Jain's Fairness Index (`0.8920` on net savings)**, and **Multi-Seed / Penalty Parameter $\rho$ Sensitivity Research Experiments**.
+- **Module 10 (`app.py`, `main.py`, `PROJECT_PARTIAL_RESULTS_AND_EVALUATION.md`):** **Interactive 6-Tab Streamlit Dashboard, End-to-End Pipeline Integration, and Complete Faculty Evaluation & Viva Guide in Indian Rupees (`₹ INR`)**.
 
 ---
 

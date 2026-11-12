@@ -402,3 +402,4 @@ def plot_research_experiments(
     fig.savefig(out_p, dpi=180)
     plt.close(fig)
     return str(out_p)
+

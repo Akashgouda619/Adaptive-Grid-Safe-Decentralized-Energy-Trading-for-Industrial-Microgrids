@@ -82,3 +82,4 @@ def test_research_experiments_execution(tmp_path):
     assert seed_csv.exists()
     assert rho_csv.exists()
     assert exp_png.exists()
+
