@@ -29,7 +29,7 @@ This repository implements a complete software simulation, convex optimization b
 ```
 ### C. Launch Interactive Streamlit Dashboard
 ```powershell
-.\.venv\Scripts\streamlit.exe run app.py
+.\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
 ---

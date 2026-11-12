@@ -1,5 +1,5 @@
 algorithm,total_trading_cost_inr,regularized_objective,cost_savings_vs_baseline_inr,cost_savings_vs_baseline_pct,computation_time_sec,iterations,messages_exchanged,communication_savings_vs_std_admm_pct,primal_residual_kw,dual_residual,total_p2p_traded_kwh,total_grid_import_kwh,total_grid_export_kwh,grid_import_mae_vs_centralized_kw,battery_soc_mae_vs_centralized_kwh,grid_safe
 Uncoordinated_Baseline,83264.1,,0.0,0.0,0.001,1,0,,0.0,0.0,0.0,12379.62,4176.25,,,True
-Centralized_Convex_Clarabel,67595.21,84684.82,15668.88,18.82,0.36319,1,12,,0.0,0.0,3679.04,9332.16,1067.21,0.0,0.0,True
-Standard_ADMM (rho=0.1),67596.56,84684.9,15667.54,18.82,0.58971,77,924,0.0,0.021161,0.022541,3679.02,9332.17,1067.23,0.292,0.3232,True
-Adaptive_Event_Triggered_ADMM (rho=0.1),67596.55,84684.87,15667.54,18.82,0.55778,77,368,60.17,0.021407,0.02256,3679.02,9332.17,1067.23,0.293,0.3243,True
+Centralized_Convex_Clarabel,67595.21,84684.82,15668.88,18.82,0.58144,1,12,,0.0,0.0,3679.04,9332.16,1067.21,0.0,0.0,True
+Standard_ADMM (rho=0.1),67596.56,84684.9,15667.54,18.82,1.18574,77,924,0.0,0.021161,0.022541,3679.02,9332.17,1067.23,0.292,0.3232,True
+Adaptive_Event_Triggered_ADMM (rho=0.1),67596.55,84684.87,15667.54,18.82,1.07221,77,368,60.17,0.021407,0.02256,3679.02,9332.17,1067.23,0.293,0.3243,True

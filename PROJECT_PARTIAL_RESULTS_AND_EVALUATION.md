@@ -480,7 +480,7 @@ All previously planned advanced modules have now been **fully implemented, teste
 
 ### Step 3: Launch the Interactive 6-Tab Streamlit Dashboard
 ```powershell
-.\.venv\Scripts\streamlit.exe run app.py
+.\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 - **What to demonstrate live:** Walk the evaluator through Tabs 1 to 6, and adjust the sidebar sliders (e.g., Battery Capacity or 11 kV Feeder Limit) to show real-time re-optimization and grid violation detection.
 
