@@ -1,0 +1,9 @@
+numpy
+pandas
+matplotlib
+scipy
+cvxpy
+clarabel
+pytest
+streamlit
+
