@@ -1,0 +1,5 @@
+feeder_rating_kva,unconstrained_max_loading_pct,unconstrained_grid_safe,unconstrained_cost_inr,constrained_max_loading_pct,constrained_grid_safe,constrained_cost_inr,redispatch_cost_delta_inr
+800.0,91.42,True,67596.5542,91.42,True,67596.5542,0.0
+750.0,97.52,True,67596.5542,97.43,True,67595.9106,-0.64
+680.0,107.55,False,67596.5542,99.89,True,67722.6053,126.05
+640.0,114.28,False,67596.5542,99.85,True,67911.5716,315.02

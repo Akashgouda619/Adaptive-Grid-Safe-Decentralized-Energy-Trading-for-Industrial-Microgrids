@@ -1,0 +1,5 @@
+num_factories,total_agents,baseline_cost_inr,centralized_cost_inr,adaptive_admm_cost_inr,cost_savings_pct,std_admm_messages,adaptive_admm_messages,communication_savings_pct
+4,6,83333.7693,67007.2204,67008.5198,19.59,924,358,61.26
+8,10,167384.0064,137401.2944,137418.7754,17.91,1480,588,60.27
+12,14,255757.2979,211082.8027,211148.7949,17.47,1876,742,60.45
+16,18,337204.5241,283110.1048,283198.9264,16.04,2268,802,64.64

@@ -36,4 +36,9 @@
 
 ## Module 10: Interactive 6-Tab Streamlit Dashboard & Complete Evaluation Documentation — Completed
 - `app.py`, `main.py`, `README.md`, `PROJECT_PARTIAL_RESULTS_AND_EVALUATION.md`.
-- Complete end-to-end simulation pipeline, interactive 6-tab Streamlit dashboard, and comprehensive faculty evaluation guide in Indian Rupees (`₹ INR`) verified with `33/33` unit tests passing.
+- Complete end-to-end simulation pipeline, interactive 6-tab Streamlit dashboard, and comprehensive faculty evaluation guide in Indian Rupees (`₹ INR`).
+
+## Module 11: Active 11 kV Feeder Congestion Mitigation & Participant Scalability ($N=4\dots16$) — Completed (1/1 Test Passed; 34/34 Total Tests Passed)
+- `src/scalability_and_congestion.py`, `tests/test_scalability_and_congestion.py`.
+- Outputs: `results/tables/feeder_congestion_study.csv`, `results/tables/scalability_study.csv`, `results/graphs/scalability_and_congestion.png`.
+- Verified active feeder congestion control (eliminating `107.55%` and `114.28%` thermal overloads down to `<100%` safe loading) and participant scalability from `N=4` (`6` agents) to `N=16` (`18` agents, `64.64%` communication savings).

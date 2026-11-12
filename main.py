@@ -26,6 +26,7 @@ from src.experiments_and_settlement import (
     compute_participant_settlement,
     run_research_experiments,
 )
+from src.scalability_and_congestion import run_congestion_and_scalability_study
 
 
 def main() -> None:
@@ -87,13 +88,21 @@ def main() -> None:
     )
 
     # 9. Module 9: Multi-Seed & Penalty Parameter (rho) Research Experiments
-    print("[9/9] Running Multi-Seed Robustness & Rho Sensitivity Research Experiments (Module 9)...")
+    print("[9/10] Running Multi-Seed Robustness & Rho Sensitivity Research Experiments (Module 9)...")
     exp_res = run_research_experiments(
         seeds=[42, 101, 202, 303, 404],
         rho_values=[0.02, 0.05, 0.10, 0.20, 0.50],
         output_multi_seed_csv="results/tables/multi_seed_experiments.csv",
         output_rho_sweep_csv="results/tables/rho_sensitivity_experiments.csv",
         output_graph_path="results/graphs/research_experiments_summary.png",
+    )
+
+    # 10. Module 11: Active 11 kV Feeder Congestion Mitigation & Participant Scalability
+    print("[10/10] Running Active Feeder Congestion Mitigation & Participant Scalability N=4..16 (Module 11)...")
+    scal_res = run_congestion_and_scalability_study(
+        output_congestion_csv="results/tables/feeder_congestion_study.csv",
+        output_scalability_csv="results/tables/scalability_study.csv",
+        output_graph_path="results/graphs/scalability_and_congestion.png",
     )
 
     comp_df = eval_res["comparison_df"]
@@ -152,6 +161,12 @@ def main() -> None:
     print(f"\n  Mean 24h Cost Savings Across 5 Seeds            : {exp_res['mean_savings_vs_baseline_pct']:.2f}%")
     print(f"  Mean Communication Savings Across 5 Seeds       : {exp_res['mean_comm_savings_pct']:.2f}%")
     print(f"  Max Cost Gap vs. Centralized Across 5 Seeds     : {exp_res['max_cost_gap_pct']:.4f}%")
+
+    print("\n" + "-" * 94)
+    print("  6. MODULE 11: ACTIVE 11 kV FEEDER CONGESTION MITIGATION & PARTICIPANT SCALABILITY")
+    print("-" * 94)
+    print(scal_res["congestion_df"].to_string(index=False))
+    print("\n" + scal_res["scalability_df"].to_string(index=False))
     print("=" * 94)
 
 
