@@ -70,13 +70,14 @@ col4.metric("ADMM Messages Saved (%)", f"{comm_saved:.2f}%", f"{int(comp_df.loc[
 st.subheader("📊 1. Algorithm Performance & Communication Comparison Table (INR ₹)")
 st.dataframe(comp_df, use_container_width=True)
 
-tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
+tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
     "🌞 Solar & Demand Profiles",
     "⚖️ Cost & Dispatch Comparison",
     "📡 Adaptive Event-Triggered ADMM",
     "🔌 5-Bus 11 kV Grid Feasibility",
     "💰 Per-Factory Settlement & Fairness",
     "🧪 Multi-Seed & Rho Sensitivity",
+    "📈 Scalability & Congestion Control",
 ])
 
 with tab1:
@@ -106,3 +107,13 @@ with tab6:
     if Path("results/tables/rho_sensitivity_experiments.csv").exists():
         st.markdown("**Penalty Parameter (ρ) Sensitivity Table:**")
         st.dataframe(pd.read_csv("results/tables/rho_sensitivity_experiments.csv"), use_container_width=True)
+
+with tab7:
+    if Path("results/graphs/scalability_and_congestion.png").exists():
+        st.image("results/graphs/scalability_and_congestion.png", caption="Active 11 kV Feeder Congestion Mitigation & Participant Scalability (N = 4 to 16 Factories)")
+    if Path("results/tables/feeder_congestion_study.csv").exists():
+        st.markdown("**Active 11 kV Feeder Congestion Mitigation Study:**")
+        st.dataframe(pd.read_csv("results/tables/feeder_congestion_study.csv"), use_container_width=True)
+    if Path("results/tables/scalability_study.csv").exists():
+        st.markdown("**Participant Scalability Study (N = 4, 8, 12, 16 Factories):**")
+        st.dataframe(pd.read_csv("results/tables/scalability_study.csv"), use_container_width=True)
