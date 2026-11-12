@@ -18,7 +18,28 @@ This repository implements a complete software simulation, convex optimization b
 
 ---
 
-## 2. How to Run
+## 2. Quick Setup for Teammates (New Laptop)
+
+**Prerequisites:** [Python 3.10+](https://www.python.org/downloads/) (tick **"Add Python to PATH"** during install) and [Git](https://git-scm.com/downloads).
+
+```powershell
+git clone https://github.com/Akashgouda619/Adaptive-Grid-Safe-Decentralized-Energy-Trading-for-Industrial-Microgrids.git
+cd Adaptive-Grid-Safe-Decentralized-Energy-Trading-for-Industrial-Microgrids
+```
+(Or on GitHub click **Code → Download ZIP** and extract it.)
+
+| OS | Step 1: Install everything (once) | Step 2: Run the project |
+| :--- | :--- | :--- |
+| **Windows** | Double-click **`setup.bat`** | Double-click **`run_project.bat`** (menu: simulation / dashboard / tests) |
+| **macOS / Linux** | `bash setup.sh` | `.venv/bin/python main.py` or `.venv/bin/python -m streamlit run app.py` |
+
+`setup.bat` / `setup.sh` automatically find Python, create a `.venv` virtual environment, install all packages from `requirements.txt` (needs internet), and run the 34 tests to confirm the install.
+
+See [PROJECT_GUIDE.md](PROJECT_GUIDE.md) for a full explanation of the simulation, graphs, and results.
+
+---
+
+## 3. How to Run
 ### A. Execute Full End-to-End Simulation & Research Experiments
 ```powershell
 .\.venv\Scripts\python.exe main.py
@@ -34,7 +55,7 @@ This repository implements a complete software simulation, convex optimization b
 
 ---
 
-## 3. Summary of Final Benchmark Results (24-Hour Horizon, Indian Rupees ₹ INR)
+## 4. Summary of Final Benchmark Results (24-Hour Horizon, Indian Rupees ₹ INR)
 
 | Algorithm | Total Net Trading Cost (₹ INR) | Savings vs. Baseline (₹) | Savings (%) | Solve Time (s) | Iterations | Messages Exchanged | Comm. Savings vs. Std ADMM (%) | Grid-Safe (5-Bus 11 kV) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
