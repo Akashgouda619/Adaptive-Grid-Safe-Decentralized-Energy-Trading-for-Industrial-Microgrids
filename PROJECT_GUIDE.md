@@ -293,40 +293,36 @@ $$\text{own cost} + \frac{\rho}{2}\,\big\|\,x_m - \text{target}_m\,\big\|^2$$
 
 ## 6. The Website (Streamlit Dashboard) Explained
 
-The command `python -m streamlit run app.py` opens an interactive control panel.
+The command `python -m streamlit run app.py` opens an interactive industrial energy management portal (or double-click `run_project.bat`).
 
-### Left sidebar: inputs
+### Landing / Entry Page
+When the app first loads, an **Entry / Splash Page** appears introducing the system:
+- **System Architecture:** 5-Bus 11 kV Feeder, 4 Industrial Prosumers, 500 kWh Shared Battery, Clarabel Solver, Adaptive ADMM.
+- **Key Engineering Highlights:** 60.17% communication reduction, 18.82% cost savings (₹15,668/day), 100% individual rationality, grid voltage safety within ±5% (0.95–1.05 p.u.).
+- **"🚀 Enter 11 kV Cluster Control Center" Button:** Click to launch the full live monitoring and control dashboard.
+- **Return anytime:** A button labeled **"🏠 Back to Entry Page"** is available in the left sidebar to return to the landing overview.
+
+### Left sidebar: inputs & settings
 | Control | What it changes |
 |---|---|
-| **Random Seed** | Which synthetic day is simulated (see Section 4) |
-| **Battery Capacity (kWh)** | Size of the shared battery (200–1000 kWh) |
-| **Battery Charge/Discharge Limit (kW)** | Maximum battery power (50–300 kW) |
-| **ADMM Penalty Parameter (ρ)** | ρ for both ADMM methods (see Section 5) |
-| **🚀 Run Full Microgrid Simulation** | Re-runs data generation, agents, baseline, centralized, Standard ADMM, Adaptive ADMM, grid check and settlement with the chosen settings |
+| **Random Seed** | Which synthetic day is simulated (default: 42; see Section 4) |
+| **Battery Capacity (kWh)** | Size of the shared battery (200–1000 kWh; default: 500 kWh) |
+| **Battery Power Limit (kW)** | Maximum battery charge/discharge rate (50–300 kW; default: 150 kW) |
+| **ADMM Penalty (ρ)** | Penalty factor ρ for both ADMM methods (default: 0.10; see Section 5) |
+| **Navigation Section** | Quick sidebar links to jump directly to any of the 7 workspace modules |
 
-### Top cards (KPIs)
-| Card | Meaning |
-|---|---|
-| Baseline 24h Cost | Daily bill with no sharing |
-| Centralized Optimal Cost | Best possible daily bill; the green or red % is the saving compared with the baseline |
-| Adaptive ADMM Cost | Daily bill from our decentralized method |
-| ADMM Messages Saved | % fewer messages than Standard ADMM (e.g. "368 vs 924 msgs") |
+### Top Overview & Interactive Pill Tabs
+The dashboard follows a clean white-card and warm solar-amber (`#F5B800`) light theme. You can switch between modules using the large pill buttons at the top or the **◀ Prev / Next ▶** step navigation buttons.
 
-### Comparison table
-One row for each method: Baseline, Centralized, Standard ADMM and Adaptive ADMM. Columns include cost, saving, time, rounds, messages, residuals, P2P energy, grid import/export and grid-safe status. See Section 8.
-
-### The 7 tabs
-| Tab | Shows | Graph file |
+| Tab | Name | Interactive Features & Displays |
 |---|---|---|
-| 🌞 Solar & Demand Profiles | Input data | `solar_demand_profile.png` |
-| ⚖️ Cost & Dispatch Comparison | Costs, grid exchange, battery SoC | `algorithm_comparison.png` |
-| 📡 Adaptive Event-Triggered ADMM | Message savings and convergence | `adaptive_event_triggered_comparison.png`, `admm_convergence.png` |
-| 🔌 5-Bus 11 kV Grid Feasibility | Voltages and line loading, plus an hourly table | `grid_feasibility_profile.png` |
-| 💰 Per-Factory Settlement & Fairness | Each factory's bill and saving | `participant_settlement_chart.png` |
-| 🧪 Multi-Seed & Rho Sensitivity | Robustness experiments | `research_experiments_summary.png` |
-| 📈 Scalability & Congestion Control | 4–16 factories; weak feeder | `scalability_and_congestion.png` |
-
-> Tabs 6 and 7 show results saved by `python main.py`. The sidebar button does **not** re-run those experiments.
+| 1 | **⚡ Real-time Overview** | Net 24h cooperative cost (₹67,596.55), live P2P solar sharing chart, unit status list with mini sparkline trends, and communication efficiency summary. |
+| 2 | **🔌 11 kV Feeder Flow** | **Interactive 24-hour Feeder SCADA Simulator:**<br>• **▶ Auto-Play 24h** with fast playback (~7s per 24h cycle) and a live speed selector (`⚡ 0.2s`, `▶ 0.3s`, `⏱ 0.5s` per hour step).<br>• **Slider & Step buttons (◀ -1h / +1h ▶):** Scrub to any hour (00:00 to 23:00).<br>• **Animated 5-Bus Feeder SVG:** Visualizes power direction and magnitude (Bus 0 PCC → Bus 1 Factory A → Bus 2 Factory B → Bus 3 Factory C+BESS → Bus 4 Factory D), bus voltages in p.u., battery SoC, and live ToU tariff rates.<br>• **Hourly Feeder Telemetry Table:** Complete 24h tabular log. |
+| 3 | **🌞 Solar & Demand** | 24-hour solar generation, industrial load curves, net prosumer balance, and peak midday surplus analysis. |
+| 4 | **⚖️ Market & Battery** | Side-by-side cost comparisons, battery state-of-charge trajectory, and grid import/export reduction. |
+| 5 | **📡 Adaptive ADMM** | Event-triggered communication savings (368 vs 924 messages), primal & dual residual convergence curves, and per-agent transmission frequency. |
+| 6 | **💰 Factory Settlement** | Per-factory financial breakdown in ₹ INR, cost savings per unit, 100% individual rationality verification, and Jain's Fairness Index (0.8920). |
+| 7 | **📊 Experiments & Feeder Safety** | Multi-seed robustness (5 seeds), ρ sensitivity sweep, 4–16 factory scalability, and active 11 kV feeder congestion mitigation. |
 
 ---
 
