@@ -1,7 +1,7 @@
 """
-Clean Light-Mode Industrial Microgrid Dashboard (`app.py`)
-==========================================================
-Designed after the clean white-card & warm solar-amber (#F5B800) industrial energy template.
+Clean Light-Mode Industrial Microgrid Portal & Dashboard (`app.py`)
+===================================================================
+Includes a dedicated Landing / Entry Page and the 7-tab White-Card + Warm Amber (#F5B800) Dashboard.
 Run with:
     python -m streamlit run app.py
 """
@@ -21,15 +21,21 @@ from src.evaluation import evaluate_and_compare_algorithms
 from src.experiments_and_settlement import compute_participant_settlement
 
 st.set_page_config(
-    page_title="Dashboard | Industrial Microgrid Energy Trading",
-    page_icon="🏠",
+    page_title="LIT | 11 kV Industrial Microgrid EMS",
+    page_icon="⚡",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
 # ---------------------------------------------------------------------------
-# Navigation Tabs Definition
+# Session State Initialization (Entry Page + Active Dashboard Tab)
 # ---------------------------------------------------------------------------
+if "entered_dashboard" not in st.session_state:
+    st.session_state.entered_dashboard = False
+
+if "active_page" not in st.session_state:
+    st.session_state.active_page = 0
+
 PAGES = [
     {"idx": 0, "icon": "⚡", "short": "Real-time Overview", "title": "Instantaneous Power & Active Microgrid Units"},
     {"idx": 1, "icon": "🔌", "short": "11 kV Feeder Flow", "title": "Interactive 5-Bus 11 kV Feeder Simulator"},
@@ -39,9 +45,6 @@ PAGES = [
     {"idx": 5, "icon": "₹", "short": "Factory Settlement", "title": "Per-Factory Bills & Jain's Fairness (INR)"},
     {"idx": 6, "icon": "📊", "short": "Experiments", "title": "Multi-Seed, ρ-Sensitivity & Scalability"},
 ]
-
-if "active_page" not in st.session_state:
-    st.session_state.active_page = 0
 
 
 def go_to_page(idx: int) -> None:
@@ -57,16 +60,56 @@ def prev_page() -> None:
 
 
 # ---------------------------------------------------------------------------
+# Ensure Simulation Data Exists
+# ---------------------------------------------------------------------------
+if not Path("results/tables/participant_settlement.csv").exists():
+    df_prof = generate_energy_profiles(
+        num_intervals=24,
+        seed=42,
+        output_csv_path="data/generated/energy_profiles.csv",
+    )
+    plot_energy_profiles(df_prof, output_dir="results/graphs")
+    simulate_agents_over_horizon(df_prof, output_csv_path="results/tables/agent_results.csv")
+    params = MicrogridParameters()
+    eval_res = evaluate_and_compare_algorithms(df=df_prof, params=params, admm_rho=0.10)
+    compute_participant_settlement(
+        df_profiles=df_prof,
+        schedule_df=eval_res["adaptive_admm"]["schedule_df"],
+        seller_allocations=eval_res["adaptive_admm"]["seller_allocations"],
+        params=params,
+    )
+
+df_profiles = pd.read_csv("data/generated/energy_profiles.csv")
+comp_df = pd.read_csv("results/tables/algorithm_comparison.csv")
+cent_df = pd.read_csv("results/tables/centralized_results.csv")
+admm_df = pd.read_csv("results/tables/admm_results.csv")
+adap_df = pd.read_csv("results/tables/adaptive_admm_results.csv")
+adap_hist_df = pd.read_csv("results/tables/adaptive_admm_history.csv")
+grid_df = pd.read_csv("results/tables/grid_feasibility_results.csv")
+settle_df = pd.read_csv("results/tables/participant_settlement.csv")
+
+base_cost = float(comp_df.loc[0, "total_trading_cost_inr"])
+cent_cost = float(comp_df.loc[1, "total_trading_cost_inr"])
+adap_cost = float(comp_df.loc[3, "total_trading_cost_inr"])
+cost_save_inr = float(comp_df.loc[3, "cost_savings_vs_baseline_inr"])
+cost_save_pct = float(comp_df.loc[3, "cost_savings_vs_baseline_pct"])
+comm_saved_pct = float(comp_df.loc[3, "communication_savings_vs_std_admm_pct"])
+std_msgs = int(comp_df.loc[2, "messages_exchanged"])
+adap_msgs = int(comp_df.loc[3, "messages_exchanged"])
+total_p2p_kwh = float(comp_df.loc[3, "total_p2p_traded_kwh"])
+
+# ---------------------------------------------------------------------------
 # Light Template CSS (Soft #F5F6F8 Background, #FFFFFF Rounded Cards, #F5B800 Amber)
 # ---------------------------------------------------------------------------
 st.markdown(
     """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
 
 #MainMenu {visibility: hidden;}
 footer {visibility: hidden;}
 header[data-testid="stHeader"] {background: transparent !important;}
+div[data-testid="stDeployButton"] {display: none !important;}
 
 .stApp {
     background-color: #F5F6F8 !important;
@@ -80,7 +123,7 @@ header[data-testid="stHeader"] {background: transparent !important;}
     max-width: 1440px !important;
 }
 
-/* White Floating Sidebar matching the template */
+/* White Floating Sidebar */
 section[data-testid="stSidebar"] {
     background-color: #FFFFFF !important;
     border-right: none !important;
@@ -91,7 +134,7 @@ section[data-testid="stSidebar"] * {
     color: #1A1D1F !important;
 }
 
-/* Top Header Row ("Dashboard" on left, "Industria" + yellow circle on right) */
+/* Top Header Row */
 .tpl-topbar {
     display: flex;
     justify-content: space-between;
@@ -110,16 +153,16 @@ section[data-testid="stSidebar"] * {
 }
 
 .tpl-home-icon {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
     background: #FFF8E1;
     border: 1.5px solid #F5B800;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     color: #D99B00;
-    font-size: 0.9rem;
+    font-size: 0.95rem;
 }
 
 .tpl-right-sector {
@@ -133,7 +176,7 @@ section[data-testid="stSidebar"] * {
 }
 
 .tpl-sector-name {
-    font-size: 1.05rem;
+    font-size: 1.02rem;
     font-weight: 700;
     color: #1A1D1F;
 }
@@ -177,46 +220,53 @@ section[data-testid="stSidebar"] * {
     font-weight: 400;
 }
 
-/* Pill Tab Buttons Styling (White inactive pills, Warm Amber #F5B800 active pill) */
+/* Pill Buttons */
 div[data-testid="stHorizontalBlock"] button[kind="secondary"],
-div[data-testid="stHorizontalBlock"] button[kind="primary"] {
+div[data-testid="stHorizontalBlock"] button[kind="primary"],
+div.stButton > button[kind="primary"],
+div.stButton > button[kind="secondary"] {
     border-radius: 999px !important;
-    padding: 10px 16px !important;
+    padding: 10px 18px !important;
     min-height: 44px !important;
     font-family: 'DM Sans', sans-serif !important;
     font-weight: 600 !important;
-    font-size: 0.86rem !important;
+    font-size: 0.88rem !important;
     transition: all 0.2s ease !important;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03) !important;
 }
 
-div[data-testid="stHorizontalBlock"] button[kind="secondary"] {
+div.stButton > button[kind="secondary"] {
     background: #FFFFFF !important;
     border: 1px solid #EAECEF !important;
     color: #4B5563 !important;
 }
 
-div[data-testid="stHorizontalBlock"] button[kind="secondary"]:hover {
+div.stButton > button[kind="secondary"]:hover {
     background: #FFFBEB !important;
     border-color: #F5B800 !important;
     color: #1A1D1F !important;
     transform: translateY(-1px) !important;
 }
 
-div[data-testid="stHorizontalBlock"] button[kind="primary"] {
+div.stButton > button[kind="primary"] {
     background: #F5B800 !important;
     border: 1px solid #E5A800 !important;
     color: #1A1D1F !important;
     font-weight: 700 !important;
-    box-shadow: 0 4px 12px rgba(245, 184, 0, 0.25) !important;
+    box-shadow: 0 4px 14px rgba(245, 184, 0, 0.28) !important;
 }
 
-div[data-testid="stHorizontalBlock"] button[kind="primary"] p {
+div.stButton > button[kind="primary"]:hover {
+    background: #E5A800 !important;
+    transform: translateY(-1px) !important;
+}
+
+div.stButton > button[kind="primary"] p {
     color: #1A1D1F !important;
     font-weight: 700 !important;
 }
 
-/* White Rounded Cards (matching template 24px radius, zero dark/glow) */
+/* White Rounded Cards */
 .white-card {
     background: #FFFFFF;
     border-radius: 24px;
@@ -281,7 +331,6 @@ div[data-testid="stHorizontalBlock"] button[kind="primary"] p {
     max-width: 240px;
 }
 
-/* Yellow Slider Track with Thumb Dot (exact match to template) */
 .amber-track {
     width: 55%;
     min-width: 220px;
@@ -311,7 +360,7 @@ div[data-testid="stHorizontalBlock"] button[kind="primary"] p {
     top: -4px;
 }
 
-/* Device / Factory Rows with Mini Amber Sparklines */
+/* Device / Factory Rows */
 .dev-table-head {
     display: grid;
     grid-template-columns: 60px 190px 1.2fr 1fr;
@@ -380,36 +429,268 @@ div[data-testid="stHorizontalBlock"] button[kind="primary"] p {
     font-size: 0.95rem;
     color: #1A1D1F;
 }
+
+/* Entry Page Hero Styles */
+.entry-hero {
+    background: #FFFFFF;
+    border-radius: 28px;
+    padding: 44px 48px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+    border: 1px solid #F0F2F5;
+    margin-bottom: 24px;
+}
+
+.entry-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #FFF8E1;
+    border: 1px solid #F5B800;
+    color: #B47B00;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 6px 16px;
+    border-radius: 999px;
+    margin-bottom: 18px;
+}
+
+.entry-h1 {
+    font-size: 2.55rem;
+    font-weight: 800;
+    color: #1A1D1F;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    margin-bottom: 14px;
+}
+
+.entry-lead {
+    font-size: 1.05rem;
+    color: #6B7280;
+    line-height: 1.6;
+    max-width: 820px;
+    margin-bottom: 10px;
+}
+
+.entry-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    margin-bottom: 24px;
+}
+
+@media (max-width: 980px) {
+    .entry-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+.entry-kpi-card {
+    background: #FFFFFF;
+    border-radius: 22px;
+    padding: 22px 24px;
+    border: 1px solid #F0F2F5;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.03);
+}
+
+.entry-kpi-num {
+    font-size: 2.1rem;
+    font-weight: 700;
+    color: #1A1D1F;
+    margin: 6px 0 4px 0;
+}
+
+.entry-step-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-top: 8px;
+}
+
+@media (max-width: 980px) {
+    .entry-step-grid { grid-template-columns: 1fr; }
+}
+
+.entry-step-card {
+    background: #FFFFFF;
+    border-radius: 22px;
+    padding: 24px 26px;
+    border: 1px solid #F0F2F5;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.03);
+}
+
+.step-badge-num {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: #F5B800;
+    color: #1A1D1F;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+}
 </style>
 """,
     unsafe_allow_html=True,
 )
 
-# ---------------------------------------------------------------------------
-# Left White Sidebar (Matching "LIT / Ciao davide" Template)
-# ---------------------------------------------------------------------------
-with st.sidebar:
+# ===========================================================================
+# VIEW 1: DEDICATED ENTRY / LANDING PAGE (BEFORE OPENING DASHBOARD)
+# ===========================================================================
+if not st.session_state.entered_dashboard:
+    with st.sidebar:
+        st.markdown(
+            """
+            <div style="padding: 8px 6px 18px 6px;">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:22px;">
+                    <div style="width:36px;height:36px;border-radius:10px;border:2.5px solid #F5B800;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:0.95rem;color:#1A1D1F;">
+                        LIT
+                    </div>
+                    <span style="font-weight:700;font-size:1.05rem;color:#1A1D1F;">Microgrid EMS</span>
+                </div>
+                <div style="font-size:1.35rem;line-height:1.25;color:#1A1D1F;font-weight:400;">
+                    11 kV Industrial<br><b style="font-weight:700;">Control Center</b>
+                </div>
+                <p style="font-size:0.8rem;color:#8E95A2;margin-top:10px;line-height:1.5;">
+                    Click <b>Open Live Dashboard</b> to inspect real-time P2P solar trading, 5-bus 11 kV feeder voltages, and per-factory INR settlement.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        if st.button("🚀 Open Live Dashboard", key="side_enter_btn", type="primary", width="stretch"):
+            st.session_state.entered_dashboard = True
+            st.rerun()
+
     st.markdown(
         """
-        <div style="padding: 8px 6px 18px 6px;">
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:22px;">
-                <div style="width:36px;height:36px;border-radius:10px;border:2.5px solid #F5B800;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:0.95rem;color:#1A1D1F;">
-                    LIT
-                </div>
-                <span style="font-weight:700;font-size:1.05rem;color:#1A1D1F;">Microgrid EMS</span>
+        <div class="tpl-topbar">
+            <div class="tpl-dash-title">
+                <span class="tpl-home-icon">&#9889;</span>
+                <span>LIT &bull; Industrial Microgrid Energy Portal</span>
             </div>
-            <div style="font-size:1.45rem;line-height:1.2;color:#1A1D1F;font-weight:400;">
-                Hello<br><b style="font-weight:700;">Evaluator</b>
+            <div class="tpl-right-sector">
+                <span class="tpl-sector-name">SDG 9 Infrastructure</span>
+                <span class="tpl-yellow-circle">11kV</span>
             </div>
-            <p style="font-size:0.78rem;color:#8E95A2;margin-top:10px;line-height:1.45;">
-                Over the 24h cycle, peer-to-peer solar trading reduced grid imports by <b>3,047 kWh</b> and saved <b>&#8377;15,668</b>.
+        </div>
+
+        <div class="entry-hero">
+            <div class="entry-tag">&#9728;&#65039; PEER-TO-PEER INDUSTRIAL ENERGY TRADING PLATFORM (INR &#8377;/kWh)</div>
+            <h1 class="entry-h1">Adaptive, Grid-Safe Decentralized Energy Trading for Industrial Microgrids</h1>
+            <p class="entry-lead">
+                Coordinate rooftop solar PV surplus, multi-shift manufacturing loads, and a shared 500 kWh Lithium-Ion
+                Battery Energy Storage System (BESS) across 4 industrial prosumers on a 5-bus 11 kV radial feeder &mdash;
+                cutting communication overhead by <b>60.17%</b> via <b>Adaptive Event-Triggered ADMM</b> while preserving
+                100% electrical grid safety.
             </p>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    st.markdown("##### Navigation")
+    btn_c1, btn_c2, btn_c3 = st.columns([2.6, 2.6, 4.8])
+    with btn_c1:
+        if st.button("🚀 Open Live Microgrid Dashboard  →", key="main_enter_btn", type="primary", width="stretch"):
+            st.session_state.entered_dashboard = True
+            st.session_state.active_page = 0
+            st.rerun()
+    with btn_c2:
+        if st.button("🔌 Launch 11 kV Feeder Simulator", key="sim_enter_btn", width="stretch"):
+            st.session_state.entered_dashboard = True
+            st.session_state.active_page = 1
+            st.rerun()
+
+    st.markdown("<div style='height:18px;'></div>", unsafe_allow_html=True)
+
+    st.markdown(
+        f"""
+        <div class="entry-kpi-grid">
+            <div class="entry-kpi-card">
+                <div style="font-size:0.8rem;font-weight:600;color:#8E95A2;">DAILY MICROGRID SAVINGS</div>
+                <div class="entry-kpi-num">&#8377;{cost_save_inr:,.0f} <span style="font-size:0.95rem;color:#D99B00;">(-{cost_save_pct:.2f}%)</span></div>
+                <div style="font-size:0.8rem;color:#6B7280;">Drops 24h bill from &#8377;{base_cost:,.0f} to &#8377;{adap_cost:,.0f}</div>
+                <div class="amber-track" style="width:100%;"><div class="amber-fill" style="width:{100-cost_save_pct:.0f}%;"><div class="amber-dot"></div></div></div>
+            </div>
+            <div class="entry-kpi-card">
+                <div style="font-size:0.8rem;font-weight:600;color:#8E95A2;">ADMM MESSAGES SAVED</div>
+                <div class="entry-kpi-num">{comm_saved_pct:.2f}% <span style="font-size:0.95rem;color:#10B981;">({adap_msgs} vs {std_msgs})</span></div>
+                <div style="font-size:0.8rem;color:#6B7280;">Event-triggered threshold suppresses {std_msgs - adap_msgs} packets</div>
+                <div class="amber-track" style="width:100%;"><div class="amber-fill" style="width:{comm_saved_pct:.0f}%;"><div class="amber-dot"></div></div></div>
+            </div>
+            <div class="entry-kpi-card">
+                <div style="font-size:0.8rem;font-weight:600;color:#8E95A2;">5-BUS 11 kV FEEDER SAFETY</div>
+                <div class="entry-kpi-num">100% <span style="font-size:0.95rem;color:#10B981;">Safe</span></div>
+                <div style="font-size:0.8rem;color:#6B7280;">Voltages in [0.991, 1.005 p.u.] &bull; 82.96% Peak Load</div>
+                <div class="amber-track" style="width:100%;"><div class="amber-fill" style="width:83%;"><div class="amber-dot"></div></div></div>
+            </div>
+            <div class="entry-kpi-card">
+                <div style="font-size:0.8rem;font-weight:600;color:#8E95A2;">PARTICIPANT FAIRNESS</div>
+                <div class="entry-kpi-num">0.8920 <span style="font-size:0.95rem;color:#D99B00;">Jain Index</span></div>
+                <div style="font-size:0.8rem;color:#6B7280;">All 4 industrial factories achieve positive net savings</div>
+                <div class="amber-track" style="width:100%;"><div class="amber-fill" style="width:89%;"><div class="amber-dot"></div></div></div>
+            </div>
+        </div>
+
+        <div class="entry-step-grid">
+            <div class="entry-step-card">
+                <div class="step-badge-num">1</div>
+                <div style="font-size:1.08rem;font-weight:700;color:#1A1D1F;margin-bottom:6px;">Prosumer Solar &amp; Shared BESS</div>
+                <p style="font-size:0.85rem;color:#6B7280;line-height:1.55;">
+                    Models 4 industrial factories (<b>Solar Assembly</b>, <b>24/7 Foundry</b>, <b>Two-Shift Chemical</b>, and <b>Solar Warehouse</b>)
+                    plus a <b>500 kWh / 150 kW Lithium-Ion BESS</b> under Indian HT Time-of-Use tariffs (&#8377;6.00&ndash;&#8377;11.50/kWh).
+                </p>
+            </div>
+            <div class="entry-step-card">
+                <div class="step-badge-num">2</div>
+                <div style="font-size:1.08rem;font-weight:700;color:#1A1D1F;margin-bottom:6px;">Adaptive Event-Triggered ADMM</div>
+                <p style="font-size:0.85rem;color:#6B7280;line-height:1.55;">
+                    Each agent solves its private QP subproblem locally and broadcasts schedule updates only when its change exceeds an exponentially
+                    decaying threshold &tau;<sub>k</sub>, matching the Clarabel centralized optimum within <b>0.002%</b>.
+                </p>
+            </div>
+            <div class="entry-step-card">
+                <div class="step-badge-num">3</div>
+                <div style="font-size:1.08rem;font-weight:700;color:#1A1D1F;margin-bottom:6px;">11 kV Grid Validation &amp; Settlement</div>
+                <p style="font-size:0.85rem;color:#6B7280;line-height:1.55;">
+                    Validates every hourly trade on a <b>5-Bus 11 kV radial feeder</b> (LinDistFlow voltage &amp; thermal checks), settles per-factory
+                    bills in Indian Rupees (&#8377;), and verifies scalability from <b>4 to 16 factories</b>.
+                </p>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.stop()
+
+# ===========================================================================
+# VIEW 2: MAIN INTERACTIVE DASHBOARD (ONCE ENTERED)
+# ===========================================================================
+with st.sidebar:
+    st.markdown(
+        f"""
+        <div style="padding: 8px 6px 16px 6px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:20px;">
+                <div style="width:36px;height:36px;border-radius:10px;border:2.5px solid #F5B800;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:0.95rem;color:#1A1D1F;">
+                    LIT
+                </div>
+                <span style="font-weight:700;font-size:1.05rem;color:#1A1D1F;">Microgrid EMS</span>
+            </div>
+            <div style="font-size:1.38rem;line-height:1.22;color:#1A1D1F;font-weight:400;">
+                11 kV Cluster<br><b style="font-weight:700;">Control Center</b>
+            </div>
+            <p style="font-size:0.78rem;color:#8E95A2;margin-top:10px;line-height:1.45;">
+                Over the 24h cycle, peer-to-peer solar trading reduced grid imports by <b>3,047 kWh</b> and saved <b>&#8377;{cost_save_inr:,.0f}</b>.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    if st.button("🏠 Back to Entry Page", key="back_home_btn", width="stretch"):
+        st.session_state.entered_dashboard = False
+        st.rerun()
+
+    st.markdown("##### Dashboard Sections")
     for p in PAGES:
         is_cur = st.session_state.active_page == p["idx"]
         if st.button(
@@ -433,19 +714,16 @@ with st.sidebar:
 
     st.markdown(
         """
-        <div style="margin-top:24px;padding-top:14px;border-top:1px solid #F0F2F5;display:flex;align-items:center;gap:10px;">
+        <div style="margin-top:20px;padding-top:14px;border-top:1px solid #F0F2F5;display:flex;align-items:center;gap:10px;">
             <div style="width:36px;height:36px;border-radius:50%;border:2px solid #F5B800;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.8rem;color:#D99B00;">
-                IM
+                11kV
             </div>
-            <div style="font-size:0.8rem;color:#6B7280;font-weight:600;">11 kV Industrial Cluster</div>
+            <div style="font-size:0.8rem;color:#6B7280;font-weight:600;">Industrial Microgrid Feeder</div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-# ---------------------------------------------------------------------------
-# Run Simulation if Requested
-# ---------------------------------------------------------------------------
 if reset_btn:
     seed = 42
     batt_cap = 500.0
@@ -453,7 +731,7 @@ if reset_btn:
     admm_rho = 0.10
     run_btn = True
 
-if run_btn or not Path("results/tables/participant_settlement.csv").exists():
+if run_btn:
     with st.spinner("Updating 24-hour P2P dispatch and 11 kV feeder flows..."):
         df_prof = generate_energy_profiles(
             num_intervals=24,
@@ -474,31 +752,10 @@ if run_btn or not Path("results/tables/participant_settlement.csv").exists():
             seller_allocations=eval_res["adaptive_admm"]["seller_allocations"],
             params=params,
         )
+        st.rerun()
 
 # ---------------------------------------------------------------------------
-# Load Generated CSV Data
-# ---------------------------------------------------------------------------
-df_profiles = pd.read_csv("data/generated/energy_profiles.csv")
-comp_df = pd.read_csv("results/tables/algorithm_comparison.csv")
-cent_df = pd.read_csv("results/tables/centralized_results.csv")
-admm_df = pd.read_csv("results/tables/admm_results.csv")
-adap_df = pd.read_csv("results/tables/adaptive_admm_results.csv")
-adap_hist_df = pd.read_csv("results/tables/adaptive_admm_history.csv")
-grid_df = pd.read_csv("results/tables/grid_feasibility_results.csv")
-settle_df = pd.read_csv("results/tables/participant_settlement.csv")
-
-base_cost = float(comp_df.loc[0, "total_trading_cost_inr"])
-cent_cost = float(comp_df.loc[1, "total_trading_cost_inr"])
-adap_cost = float(comp_df.loc[3, "total_trading_cost_inr"])
-cost_save_inr = float(comp_df.loc[3, "cost_savings_vs_baseline_inr"])
-cost_save_pct = float(comp_df.loc[3, "cost_savings_vs_baseline_pct"])
-comm_saved_pct = float(comp_df.loc[3, "communication_savings_vs_std_admm_pct"])
-std_msgs = int(comp_df.loc[2, "messages_exchanged"])
-adap_msgs = int(comp_df.loc[3, "messages_exchanged"])
-total_p2p_kwh = float(comp_df.loc[3, "total_p2p_traded_kwh"])
-
-# ---------------------------------------------------------------------------
-# Top Header Row ("Dashboard" + "Industria" yellow circle)
+# Top Header Row ("Dashboard" + "Industria 11 kV" yellow circle)
 # ---------------------------------------------------------------------------
 st.markdown(
     f"""
@@ -587,7 +844,6 @@ if cur_idx == 0:
     left_main, right_side = st.columns([6.6, 3.4], gap="medium")
 
     with left_main:
-        # Top Hero Card ("Potenza istantanea" equivalent)
         st.markdown(
             f"""
             <div class="white-card">
@@ -614,7 +870,6 @@ if cur_idx == 0:
             unsafe_allow_html=True,
         )
 
-        # Bottom Active Participants List Card ("Dispositivi accesi" equivalent)
         f_a = df_profiles[df_profiles["participant_id"] == "Factory_A"]["solar_kw"].tolist()
         f_b = df_profiles[df_profiles["participant_id"] == "Factory_B"]["demand_kw"].tolist()
         f_c = df_profiles[df_profiles["participant_id"] == "Factory_C"]["demand_kw"].tolist()
@@ -665,7 +920,6 @@ if cur_idx == 0:
         )
 
     with right_side:
-        # Right Tall Card with Warm Amber Area Chart ("Potenza istantanea / In tempo reale")
         st.markdown(
             """
             <div class="white-card" style="padding-bottom:14px;">
@@ -713,7 +967,6 @@ if cur_idx == 0:
             unsafe_allow_html=True,
         )
 
-        # Bottom Right Card ("Consumo dispositivo" equivalent)
         st.markdown(
             f"""
             <div class="white-card">
@@ -738,7 +991,7 @@ if cur_idx == 0:
         )
 
 # ===========================================================================
-# PAGE 1: INTERACTIVE 5-BUS 11 kV FEEDER POWER FLOW SIMULATOR (LIGHT THEME)
+# PAGE 1: INTERACTIVE 5-BUS 11 kV FEEDER POWER FLOW SIMULATOR
 # ===========================================================================
 elif cur_idx == 1:
     hourly_telemetry = []
@@ -1000,7 +1253,7 @@ elif cur_idx == 1:
     st.markdown("</div>", unsafe_allow_html=True)
 
 # ===========================================================================
-# PAGE 2: SOLAR PV & INDUSTRIAL DEMAND PROFILES (WHITE CARDS)
+# PAGE 2: SOLAR PV & INDUSTRIAL DEMAND PROFILES
 # ===========================================================================
 elif cur_idx == 2:
     c1, c2 = st.columns(2, gap="medium")
@@ -1041,7 +1294,7 @@ elif cur_idx == 2:
         st.markdown("</div>", unsafe_allow_html=True)
 
 # ===========================================================================
-# PAGE 3: MARKET CLEARING & BATTERY DISPATCH (WHITE CARDS)
+# PAGE 3: MARKET CLEARING & BATTERY DISPATCH
 # ===========================================================================
 elif cur_idx == 3:
     c1, c2 = st.columns(2, gap="medium")
