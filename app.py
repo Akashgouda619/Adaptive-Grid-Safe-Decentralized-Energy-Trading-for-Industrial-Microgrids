@@ -1085,13 +1085,25 @@ elif cur_idx == 1:
         .flow-line {{
             stroke-width: 5;
             stroke-dasharray: 10 10;
-            animation: moveDash 0.9s linear infinite;
+            animation: moveDash 0.55s linear infinite;
         }}
         @keyframes moveDash {{
             from {{ stroke-dashoffset: 20; }}
             to {{ stroke-dashoffset: 0; }}
         }}
         .flow-line.rev {{ animation-direction: reverse; }}
+        .spd-sel {{
+            background: #FFFFFF;
+            border: 1px solid #E5E7EB;
+            border-radius: 999px;
+            padding: 6px 10px;
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #4B5563;
+            cursor: pointer;
+            outline: none;
+        }}
         .stat-row {{
             display: grid;
             grid-template-columns: repeat(5, 1fr);
@@ -1114,6 +1126,11 @@ elif cur_idx == 1:
             <button class="btn-step" onclick="stepHour(-1)">&#9664; -1h</button>
             <button id="playBtn" class="btn-amber" onclick="togglePlay()">&#9654; Auto-Play 24h</button>
             <button class="btn-step" onclick="stepHour(1)">+1h &#9654;</button>
+            <select id="speedSel" class="spd-sel" onchange="changeSpeed(this.value)" title="Auto-Play Speed">
+                <option value="200">⚡ 0.2s / hr</option>
+                <option value="300" selected>▶ 0.3s / hr</option>
+                <option value="500">⏱ 0.5s / hr</option>
+            </select>
             <div id="hourBadge" class="hr-pill">12:00 HRS</div>
             <div class="slider-wrap">
                 <span style="font-size:0.78rem;color:#8E95A2;">00:00</span>
@@ -1186,6 +1203,7 @@ elif cur_idx == 1:
         const data = {telemetry_json};
         let timer = null;
         let curHour = 12;
+        let playDelay = 300;
 
         function updateLine(lineId, lblId, kwVal) {{
             const ln = document.getElementById(lineId);
@@ -1231,6 +1249,13 @@ elif cur_idx == 1:
         }}
 
         function stepHour(delta) {{ setHour(curHour + delta); }}
+        function changeSpeed(ms) {{
+            playDelay = parseInt(ms);
+            if (timer) {{
+                clearInterval(timer);
+                timer = setInterval(() => setHour(curHour + 1), playDelay);
+            }}
+        }}
         function togglePlay() {{
             const btn = document.getElementById("playBtn");
             if (timer) {{
@@ -1238,7 +1263,7 @@ elif cur_idx == 1:
                 btn.innerHTML = "&#9654; Auto-Play 24h";
             }} else {{
                 btn.innerHTML = "&#9208; Pause";
-                timer = setInterval(() => setHour(curHour + 1), 650);
+                timer = setInterval(() => setHour(curHour + 1), playDelay);
             }}
         }}
         setHour(12);
