@@ -183,3 +183,4 @@ Four distinct industrial prosumers connected along an 11 kV radial distribution 
 3. **Physical Feeder Safety:** Eliminates transformer overloads and reverse-power overvoltages via embedded LinDistFlow grid constraints.
 4. **Equitable Cooperation:** 100% Individual Rationality ensures every factory gains economically, validated by a high Jain's Fairness Index of **0.8920**.
 5. **Interactive Demonstration:** Production-ready SCADA web portal with real-time 11 kV feeder animation, multi-speed scrubber, and full telemetry export.
+
